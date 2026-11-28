@@ -568,7 +568,7 @@
       if (window.gsap && window.SplitText) {
         if (on) {
           if (moreSplit) moreSplit.revert();
-          moreSplit = SplitText.create(body, { type: 'lines', linesClass: 'nt-more-line' });
+          moreSplit = SplitText.create(body, { type: 'lines', linesClass: 'nt-more-line', aria: 'none' });
           gsap.fromTo(moreSplit.lines, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.9, ease: 'power2.out', stagger: 0.07, delay: 0.08, overwrite: true });
         } else if (moreSplit) {
           gsap.to(moreSplit.lines, { opacity: 0, duration: 0.2, ease: 'power1.out', overwrite: true });

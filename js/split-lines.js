@@ -72,8 +72,10 @@
     els.forEach(function (el) {
       el._ntShown = false;
       var it = { el: el }, paras = paragraphs(el);
+      /* the split lines stay readable to screen readers (aria: 'none'). SplitText's own way, hiding the lines and putting the text in a
+         label on the block, is not read out by every screen reader, since the block is a plain div */
       it.split = SplitText.create(el, {
-        type: 'lines', linesClass: 'nt-line', autoSplit: true,
+        type: 'lines', linesClass: 'nt-line', autoSplit: true, aria: 'none',
         onSplit: function (self) {
           if (it.plain) return;
           el._ntLines = self.lines;

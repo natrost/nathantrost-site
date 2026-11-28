@@ -1,7 +1,7 @@
 /* Accessibility touch-ups (loaded once, from the site footer), for things Webflow's markup leaves out:
    - the menu and the footer are marked as landmarks, so screen readers can jump to them
    - each page's big title is announced as the page's main heading
-   - links that are only a picture get a name: the logo says where it goes, the carousel slides use their picture's description
+   - links that are only a picture get a name: the logo says where it goes, the carousel slides use their picture's description or, with none, the project they open
    - the logo link that is hidden behind the solid logo copy is taken out of the keyboard order and away from screen readers
    - pictures with no description at all are marked as decoration */
 (function () {
@@ -20,6 +20,8 @@
       var href = a.getAttribute('href') || '';
       if (href === '/' || /^https?:\/\/[^\/]+\/?$/.test(href)) a.setAttribute('aria-label', 'Nathan Trost, home');
       else if (img && img.alt) a.setAttribute('aria-label', img.alt);
+      /* a picture with no description that opens a case study is named after the project: /work/island-way reads as Island Way */
+      else if (/^\/work\/[^\/#?]+/.test(href)) a.setAttribute('aria-label', href.split('/')[2].replace(/[-_]+/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); }));
       /* a picture with no description that jumps to a project further down is named after that project */
       else if (href.charAt(0) === '#' && href.length > 1) {
         var to = document.getElementById(href.slice(1)), name = to && to.querySelector('.title_text, .section_title, h2, h3');

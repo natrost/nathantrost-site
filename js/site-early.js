@@ -66,7 +66,9 @@ if (location.pathname.indexOf('/work/') === 0) document.documentElement.classLis
     img.src = logo.currentSrc || logo.src;
     img.alt = logo.alt || 'Nathan Trost logo';
     copy.appendChild(img);
-    document.body.appendChild(copy);
+    /* ahead of the menu, so the keyboard reaches the logo first, as it shows */
+    var nav = logo.closest('.main_nav');
+    if (nav && nav.parentNode === document.body) document.body.insertBefore(copy, nav); else document.body.appendChild(copy);
   }
   /* the hidden original keeps its place in the nav, so the copy just follows it */
   function place() {
@@ -312,6 +314,7 @@ window.__ntTextSetup = function () {
     if (ran) return;
     ran = true;
     watcher.disconnect();
+    window.__ntStructure();
     window.__ntTextSetup();
     document.documentElement.classList.remove('nt-prime-text');
     document.dispatchEvent(new Event('nt:parsed'));
@@ -339,3 +342,48 @@ window.__ntTextSetup = function () {
     watch.disconnect();
   });
 })();
+
+/* Page structure for screen readers and search engines, set up the moment the content is parsed, before anything else takes hold of it
+   (called by the text setup trigger above, or at DOMContentLoaded):
+   - the page's big title becomes its h1 and each section title an h2. Webflow only lets these blocks be divs, so each is swapped for a
+     heading that keeps all its classes and attributes; css/site.css undoes the browser's and Webflow's heading styles, so they look the same
+   - the page's own content (everything between the menu and the footer) goes in a main element, so screen readers can jump straight to
+     it, and a "Skip to content" link, the first thing the keyboard reaches, goes there. The main element takes no part in the layout */
+window.__ntStructure = function () {
+  if (window.__ntStructured || !document.body) return;
+  window.__ntStructured = true;
+  var slice = function (l) { return Array.prototype.slice.call(l); };
+  function swap(el, tag) {
+    var h = document.createElement(tag);
+    slice(el.attributes).forEach(function (a) { h.setAttribute(a.name, a.value); });
+    h.classList.add('nt-h');
+    while (el.firstChild) h.appendChild(el.firstChild);
+    el.parentNode.replaceChild(h, el);
+    return h;
+  }
+  var TITLE = '.work_feature_wrapper .title_text, .home_feature_wrapper .title_text, .about_feature_text, .page_title_wrapper .title_text';
+  var title = document.querySelector(TITLE);
+  if (title && !document.querySelector('h1') && title.textContent.trim()) title = swap(title, 'h1');
+  var h1 = document.querySelector('h1');
+  /* a small line above the page title ("Hi! I'm Nathan Trost") is a lead-in, not a section */
+  slice(document.querySelectorAll('div.section_title:not(.work)')).forEach(function (el) {
+    if (h1 && (el.compareDocumentPosition(h1) & Node.DOCUMENT_POSITION_FOLLOWING)) return;
+    if (el.textContent.trim() && !el.closest('h1, h2, h3, h4, h5, h6, a, button')) swap(el, 'h2');
+  });
+
+  if (document.querySelector('main, [role="main"]')) return;
+  var SKIP = /\b(main_nav|nt-bgfade|nt-pj|projectfooter_logo|nt-logo-solid|nt-pstage)\b/;
+  var b = document.body, kids = slice(b.children), nav = b.querySelector(':scope > .main_nav');
+  var from = nav ? kids.indexOf(nav) + 1 : 0, foot = b.querySelector(':scope > .projectfooter_logo');
+  var to = foot ? kids.indexOf(foot) : kids.length;
+  var take = kids.slice(from, to).filter(function (el) { return /^(DIV|SECTION)$/.test(el.tagName) && !SKIP.test(el.className); });
+  if (!take.length) return;
+  var main = document.createElement('main');
+  main.id = 'nt-main'; main.tabIndex = -1; main.className = 'nt-main';
+  b.insertBefore(main, take[0]);
+  take.forEach(function (el) { main.appendChild(el); });
+  var skip = document.createElement('a');
+  skip.href = '#nt-main'; skip.className = 'nt-skip'; skip.textContent = 'Skip to content';
+  b.insertBefore(skip, b.firstChild);
+};
+document.addEventListener('DOMContentLoaded', window.__ntStructure);

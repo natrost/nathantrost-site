@@ -46,8 +46,8 @@
       var img = c.querySelector('img'), up = i === mid, strip = null, imgs = [];
       if (up) c.classList.add('is-up');
       if (img) {
-        /* the page is needed as soon as the window arrives, so it loads ahead of it */
-        img.loading = 'eager'; img.decoding = 'async';
+        /* the page is needed as soon as the window arrives, so it loads ahead of it: once the window is within a screen of coming on (below) */
+        img.decoding = 'async';
         /* a strip of three copies of the page, end to end; the copies are only decoration */
         strip = document.createElement('div');
         strip.className = 'scroll_showcase_strip';
@@ -60,6 +60,11 @@
       return { col: c, img: img, imgs: imgs, strip: strip, up: up, start: up ? 0 : (SIDES[side++ % SIDES.length]) };
     });
     sec.classList.add('nt-sc-on');
+    function loadNow() { items.forEach(function (it) { it.imgs.forEach(function (k) { k.loading = 'eager'; }); }); }
+    if ('IntersectionObserver' in window) {
+      var soon = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { loadNow(); soon.disconnect(); } }, { rootMargin: '100% 0px' });
+      soon.observe(sec);
+    } else loadNow();
 
     /* q is where the window sits on the screen: 0 centred, positive below the centre, negative above, in screen heights. The pages follow it softly */
     var q = 0, target = 0, near = false, raf = 0, fh = 0, ang = 0, gap = 0;
