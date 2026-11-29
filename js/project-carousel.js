@@ -88,32 +88,6 @@
     });
   });
 
-
-  /* depth: each picture sits at its own distance, in a repeating pattern, so most are near full size and a few are pushed back. A
-     farther picture is smaller, a little blurred and a little faded, drawn behind the nearer ones, and the gaps around it close up
-     partway so the row does not look gappy. The pointer brings a picture forward and sharp (css/site.css). Copies get the same
-     distance as the picture they copy, so the loop is seamless. With reduced motion the row stays flat.
-     DEPTHS: each picture's size (1 is full size); BLUR_PER: px of blur for each step back on a picture 360px wide, less on smaller ones (a picture at 0.7 gets 0.3 of this);
-     FADE: how much a picture fades for each step back; TIGHTEN: how much of the space a smaller picture frees up is closed (0 to 1) */
-  var DEPTHS = [1, 0.74, 0.93, 0.83, 1, 0.68, 0.9], BLUR_PER = 9, FADE = 0.5, TIGHTEN = 0.6;
-  function setDepth(s, i) {
-    var d = DEPTHS[i % DEPTHS.length], back = 1 - d;
-    s.classList.add('nt-depth');
-    s.style.setProperty('--nt-s', d);
-    s.style.setProperty('--nt-o', (1 - back * FADE).toFixed(2));
-    s.style.setProperty('--nt-z', Math.round(d * 100));
-  }
-  /* close the gaps around the smaller pictures and size the blur to the picture: run before the row is measured, as it changes where the slides sit */
-  function tighten(list) {
-    Array.prototype.forEach.call(list.children, function (s) {
-      if (!s.classList.contains('nt-depth')) return;
-      s.style.marginLeft = s.style.marginRight = '';
-      var back = 1 - parseFloat(s.style.getPropertyValue('--nt-s')), pull = s.offsetWidth * back / 2 * TIGHTEN;
-      s.style.setProperty('--nt-b', (back * BLUR_PER * s.offsetWidth / 360).toFixed(2) + 'px');
-      if (pull > 0.5) s.style.marginLeft = s.style.marginRight = (-pull).toFixed(1) + 'px';
-    });
-  }
-
   slice(document.querySelectorAll('.splide')).forEach(function (root) {
     var list = root.querySelector('.splide__list');
     if (!list) return;
@@ -130,7 +104,7 @@
     /* make sure one set is wide enough to fill the row */
     while (list.children.length < 6) originals.forEach(function (s) { list.appendChild(makeClone(s)); });
     var base = slice(list.children);
-    base.forEach(function (s, i) { if (i % 2 === 0) s.classList.add('marquee-low'); if (!reduce) setDepth(s, i); });
+    base.forEach(function (s, i) { if (i % 2 === 0) s.classList.add('marquee-low'); });
     base.forEach(function (s) { list.appendChild(makeClone(s)); });
     slice(list.querySelectorAll('img, a')).forEach(function (el) { el.setAttribute('draggable', 'false'); });
     root.classList.add('nt-pm');
@@ -147,7 +121,6 @@
       /* same size as the homepage carousels: a quarter of the row, half on phones */
       var per = window.innerWidth <= 640 ? (+root.dataset.phone || 2) : (+root.dataset.per || 4);
       root.style.setProperty('--nt-slide', (root.clientWidth / per) + 'px');
-      if (!reduce) tighten(list);
       half = list.scrollWidth / 2;
       speed = (half / count) / SECONDS_PER_SLIDE;
       if (sheet) sheet.measure();
