@@ -388,26 +388,25 @@ window.__ntStructure = function () {
 };
 document.addEventListener('DOMContentLoaded', window.__ntStructure);
 
-/* Grain: the large text is softened a little and given a fine, still grain (the class nt-grain in css/site.css points at this filter).
-   It is drawn on screen only, so the text stays text. Only text at MIN_SIZE px or larger takes it, checked again when the window
-   changes size (the same block can be small on a phone). BLUR is how soft the letters are, in px; GLOW is the haze around them and HAZE
-   how strong it is; GRAIN is how many fine specks the grain takes out of the letters (0 none, 1 a lot; most of each letter stays solid) and GRAIN_SIZE how fine it is (higher is finer) */
+/* Grain: the large text is softened and broken up by a fine, still grain, so its edges scatter into specks instead of ending sharply
+   (the class nt-grain in css/site.css points at this filter). It is drawn on screen only, so the text stays text. Only text at
+   MIN_SIZE px or larger takes it, checked again when the window changes size (the same block can be small on a phone).
+   BLUR is how soft the letters are before the grain, in px; SCATTER is how far the grain throws specks off the edges, in px;
+   GRAIN is how many specks it takes out of the letters (0 none, 1 a lot); GRAIN_SIZE is how fine the grain is (higher is finer) */
 var GRAIN_ON = '.title_text, .about_feature_text, .work_samples_text, .outcome_title, .overview_text_wrapper', MIN_SIZE = 40;
 window.__ntGrain = function () {
   if (document.getElementById('nt-grain') || !document.body) return;
-  var BLUR = 0.6, GLOW = 5, HAZE = 0.3, GRAIN = 0.65, GRAIN_SIZE = 0.9;
-  var ns = 'http://www.w3.org/2000/svg';
+  var BLUR = 0.8, SCATTER = 5, GRAIN = 0.65, GRAIN_SIZE = 1.1;
+  var ns = 'http://www.w3.org/2000/svg', slope = 4 * GRAIN, base = 1 - slope * 0.42;
   var svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false');
   svg.setAttribute('style', 'position:absolute;width:0;height:0;overflow:hidden');
   svg.innerHTML = '<filter id="nt-grain" x="-5%" y="-15%" width="110%" height="130%" color-interpolation-filters="sRGB">' +
+    '<feTurbulence type="fractalNoise" baseFrequency="' + GRAIN_SIZE + '" numOctaves="2" seed="7" stitchTiles="stitch" result="n"/>' +
     '<feGaussianBlur in="SourceGraphic" stdDeviation="' + BLUR + '" result="soft"/>' +
-    '<feGaussianBlur in="SourceGraphic" stdDeviation="' + GLOW + '" result="wide"/>' +
-    '<feComponentTransfer in="wide" result="haze"><feFuncA type="linear" slope="' + HAZE + '"/></feComponentTransfer>' +
-    '<feMerge result="both"><feMergeNode in="haze"/><feMergeNode in="soft"/></feMerge>' +
-    '<feTurbulence type="fractalNoise" baseFrequency="' + GRAIN_SIZE + '" numOctaves="1" seed="7" stitchTiles="stitch" result="n"/>' +
-    '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  ' + (GRAIN * 2.5).toFixed(2) + ' 0 0 0 ' + (1 - GRAIN * 0.9).toFixed(2) + '" result="mask"/>' +
-    '<feComposite in="both" in2="mask" operator="in"/>' +
+    '<feDisplacementMap in="soft" in2="n" scale="' + SCATTER + '" xChannelSelector="R" yChannelSelector="G" result="scattered"/>' +
+    '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 ' + slope.toFixed(2) + ' 0 ' + base.toFixed(2) + '" result="mask"/>' +
+    '<feComposite in="scattered" in2="mask" operator="in"/>' +
     '</filter>';
   document.body.appendChild(svg);
   function mark() {
