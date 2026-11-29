@@ -387,3 +387,35 @@ window.__ntStructure = function () {
   b.insertBefore(skip, b.firstChild);
 };
 document.addEventListener('DOMContentLoaded', window.__ntStructure);
+
+/* Grain: the large text is softened a little and given a fine, still grain (the class nt-grain in css/site.css points at this filter).
+   It is drawn on screen only, so the text stays text. Only text at MIN_SIZE px or larger takes it, checked again when the window
+   changes size (the same block can be small on a phone). BLUR is how soft the letters are, in px; GLOW is the haze around them and HAZE
+   how strong it is; GRAIN is how many fine specks the grain takes out of the letters (0 none, 1 a lot; most of each letter stays solid) and GRAIN_SIZE how fine it is (higher is finer) */
+var GRAIN_ON = '.title_text, .about_feature_text, .work_samples_text, .outcome_title, .overview_text_wrapper', MIN_SIZE = 40;
+window.__ntGrain = function () {
+  if (document.getElementById('nt-grain') || !document.body) return;
+  var BLUR = 0.6, GLOW = 5, HAZE = 0.3, GRAIN = 0.65, GRAIN_SIZE = 0.9;
+  var ns = 'http://www.w3.org/2000/svg';
+  var svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('focusable', 'false');
+  svg.setAttribute('style', 'position:absolute;width:0;height:0;overflow:hidden');
+  svg.innerHTML = '<filter id="nt-grain" x="-5%" y="-15%" width="110%" height="130%" color-interpolation-filters="sRGB">' +
+    '<feGaussianBlur in="SourceGraphic" stdDeviation="' + BLUR + '" result="soft"/>' +
+    '<feGaussianBlur in="SourceGraphic" stdDeviation="' + GLOW + '" result="wide"/>' +
+    '<feComponentTransfer in="wide" result="haze"><feFuncA type="linear" slope="' + HAZE + '"/></feComponentTransfer>' +
+    '<feMerge result="both"><feMergeNode in="haze"/><feMergeNode in="soft"/></feMerge>' +
+    '<feTurbulence type="fractalNoise" baseFrequency="' + GRAIN_SIZE + '" numOctaves="1" seed="7" stitchTiles="stitch" result="n"/>' +
+    '<feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  ' + (GRAIN * 2.5).toFixed(2) + ' 0 0 0 ' + (1 - GRAIN * 0.9).toFixed(2) + '" result="mask"/>' +
+    '<feComposite in="both" in2="mask" operator="in"/>' +
+    '</filter>';
+  document.body.appendChild(svg);
+  function mark() {
+    Array.prototype.forEach.call(document.querySelectorAll(GRAIN_ON), function (el) {
+      el.classList.toggle('nt-grain', parseFloat(getComputedStyle(el).fontSize) >= MIN_SIZE);
+    });
+  }
+  mark();
+  var t; addEventListener('resize', function () { clearTimeout(t); t = setTimeout(mark, 200); });
+};
+document.addEventListener('DOMContentLoaded', window.__ntGrain);
