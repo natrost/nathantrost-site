@@ -673,3 +673,11 @@ h1:where(.nt-h), h2:where(.nt-h) { margin: 0; font-family: inherit; font-size: i
 /* Grain on the large text: js/site-early.js makes the filter and gives the class to large titles, the about intro, project headlines,
    outcome numbers and the overview statement. The short glitch animations set their own filter while they run and hand back to this one */
 .nt-grain { filter: url(#nt-grain); }
+/* carousel depth (js/home-carousel.js, js/project-carousel.js): each picture at its own distance, smaller, blurred and faded the farther
+   back it is, drawn behind the nearer ones. The pointer brings a picture forward and sharp (not while dragging) */
+.splide .nt-depth { position: relative; z-index: var(--nt-z); }
+.splide .nt-depth > :first-child { scale: var(--nt-s); filter: blur(var(--nt-b)); opacity: var(--nt-o); transition: scale .6s cubic-bezier(.2, .7, .2, 1), filter .6s ease, opacity .6s ease; }
+@media (hover: hover) and (pointer: fine) {
+  .splide:not(.is-dragging) .nt-depth:hover { z-index: 200; }
+  .splide:not(.is-dragging) .nt-depth:hover > :first-child { scale: 1.03; filter: none; opacity: 1; }
+}
