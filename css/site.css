@@ -670,6 +670,3 @@ html body .nt-pj-toggle:focus-visible { outline: 2px solid var(--brighter_blue, 
 /* the page title and section titles become h1 and h2 tags (js/site-early.js) but keep the look of the blocks they were: the browser's
    and Webflow's own heading styles are undone, at the lowest strength, so the blocks' own classes still win */
 h1:where(.nt-h), h2:where(.nt-h) { margin: 0; font-family: inherit; font-size: inherit; font-weight: inherit; line-height: inherit; text-transform: inherit; white-space: inherit; mix-blend-mode: normal; }
-/* Grain on the large text: js/site-early.js makes the filter and gives the class to large titles, the about intro, project headlines,
-   outcome numbers and the overview statement. The short glitch animations set their own filter while they run and hand back to this one */
-.nt-grain { filter: url(#nt-grain); }
