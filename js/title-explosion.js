@@ -1,5 +1,5 @@
 /* Pixel explosion on the homepage, About page, project page and 404 page titles, and on the big outlined name along the bottom of the footer (loaded once, from the site footer): moving the cursor over the text blows the letters around it apart into flickering square pixels that fly outward, with static around the blast, bands of the text tearing sideways, and small images from the page thrown out, failing like a bad VHS tape as they go. Then the pixels fly back and put the letters together again. The harder the cursor moves, the bigger the blast.
-   The text near the cursor also fails like a VHS tape: its rows slip and wobble, red and blue ghosts pull away from it, scan lines cut through it and streaks shoot off, in a new mix for each rollover. Only on a real pointer, and never with reduced motion */
+   The text near the cursor also fails like a VHS tape: its rows slip and wobble, red and blue ghosts pull away from it, scan lines cut through it and streaks shoot off, in a new mix for each rollover. The holes and flying pixels have soft, grainy edges. Only on a real pointer, and never with reduced motion */
 document.addEventListener('DOMContentLoaded', function () {
   if (!window.matchMedia('(hover: hover)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   /* only ever one copy, in case a page also links an older version */
@@ -73,6 +73,42 @@ document.addEventListener('DOMContentLoaded', function () {
   function rnd(lo, hi) { return lo + Math.random() * (hi - lo); }
   function hash(n) { var s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); }
   function wob(p, size, seed) { p /= size; var i = Math.floor(p), f = p - i; f = f * f * (3 - 2 * f); return (hash(i + seed) * (1 - f) + hash(i + 1 + seed) * f) * 2 - 1; }
+  /* soft edges: the holes and the flying pixels are first drawn on sheets of their own, then put on the page blurred a little and dusted with a fresh grain every frame, so they read as soft, noisy specks rather than hard-edged squares. Blur sizes are in px */
+  var HOLE_BLUR = 1.4, BIT_BLUR = .8, sheets = null;
+  function grainTile(max) {
+    var t = document.createElement('canvas'), n = 128, b = Math.max(1, Math.round(dpr)); t.width = t.height = n;
+    var g = t.getContext('2d'), im = g.createImageData(n, n), a = im.data;
+    for (var yy = 0; yy < n; yy += b) for (var xx = 0; xx < n; xx += b) { var v = Math.pow(Math.random(), 1.5) * max; for (var j = 0; j < b; j++) for (var i = 0; i < b; i++) a[((yy + j) * n + xx + i) * 4 + 3] = v; }
+    g.putImageData(im, 0, 0); return t;
+  }
+  function sheet() { var c = document.createElement('canvas'); c.width = layer.width; c.height = layer.height; return { c: c, g: c.getContext('2d'), x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 }; }
+  function prep() {
+    if (!sheets || sheets.hole.c.width !== layer.width || sheets.hole.c.height !== layer.height || sheets.dpr !== dpr) {
+      sheets = { hole: sheet(), bits: sheet(), tmp: sheet(), dpr: dpr };
+      sheets.blur = 'filter' in sheets.tmp.g;
+      sheets.gh = sheets.tmp.g.createPattern(grainTile(170), 'repeat');
+      sheets.gb = sheets.tmp.g.createPattern(grainTile(210), 'repeat');
+    }
+    sheets.hole.g.setTransform(dpr, 0, 0, dpr, 0, 0); sheets.bits.g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return sheets;
+  }
+  function grow(s, gx, gy, w, h) { if (gx < s.x0) s.x0 = gx; if (gy < s.y0) s.y0 = gy; if (gx + w > s.x1) s.x1 = gx + w; if (gy + h > s.y1) s.y1 = gy + h; }
+  /* only the part of the sheet that was drawn on is blurred, grained and put down */
+  function finish(s, op, blur, pat) {
+    if (s.x1 <= s.x0) return;
+    var m = blur * 3 + 2, X = Math.max(0, Math.floor((s.x0 - m) * dpr)), Y = Math.max(0, Math.floor((s.y0 - m) * dpr)), W = Math.min(layer.width, Math.ceil((s.x1 + m) * dpr)) - X, H = Math.min(layer.height, Math.ceil((s.y1 + m) * dpr)) - Y;
+    s.x0 = s.y0 = 1e9; s.x1 = s.y1 = -1e9;
+    if (W <= 0 || H <= 0) return;
+    var t = sheets.tmp.g, gx = Math.random() * 128 | 0, gy = Math.random() * 128 | 0;
+    t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over'; t.clearRect(X, Y, W, H);
+    if (sheets.blur) t.filter = 'blur(' + (blur * dpr).toFixed(2) + 'px)';
+    t.drawImage(s.c, X, Y, W, H, X, Y, W, H);
+    if (sheets.blur) t.filter = 'none';
+    t.globalCompositeOperation = 'destination-out'; t.fillStyle = pat; t.translate(-gx, -gy); t.fillRect(X + gx, Y + gy, W, H);
+    t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over';
+    s.g.setTransform(1, 0, 0, 1, 0, 0); s.g.clearRect(X, Y, W, H); s.g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = op; ctx.drawImage(sheets.tmp.c, X, Y, W, H, X, Y, W, H); ctx.restore();
+  }
   function tint(c, col) { var t = document.createElement('canvas'), n = t.getContext('2d'); t.width = c.width; t.height = c.height; n.drawImage(c, 0, 0); n.globalCompositeOperation = 'source-in'; n.fillStyle = col; n.fillRect(0, 0, t.width, t.height); return t; }
   /* the small images come from this page's own images, using a small version of each where Webflow made one; they only download once someone first rolls over the text */
   function loadSources() {
@@ -379,11 +415,15 @@ document.addEventListener('DOMContentLoaded', function () {
       ctx.clearRect(ox + sx, oy + sy, sw, sh);
       ctx.drawImage(map.c, sx * dpr, sy * dpr, sw * dpr, sh * dpr, ox + sx + b.dx, oy + sy, sw, sh);
     });
-    /* blown-out parts of the letters blink back for a frame now and then */
+    /* blown-out parts of the letters blink back for a frame now and then. The holes are cut with soft, grainy edges */
+    var S = prep(), hs = S.hole;
+    hs.g.fillStyle = '#000';
     for (var h = 0; h < holes.length; h++) {
       if (!BACK && Math.random() < .06) continue;
-      ctx.clearRect(ox + (holes[h] % map.cols) * CELL, oy + Math.floor(holes[h] / map.cols) * CELL, CELL, CELL);
+      var hx = ox + (holes[h] % map.cols) * CELL, hy = oy + Math.floor(holes[h] / map.cols) * CELL;
+      hs.g.fillRect(hx, hy, CELL, CELL); grow(hs, hx, hy, CELL, CELL);
     }
+    finish(hs, 'destination-out', HOLE_BLUR, S.gh);
     if (map.cut) ctx.restore();
     ctx.globalAlpha = 1;
     ctx.fillStyle = color;
@@ -396,8 +436,9 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     ctx.globalAlpha = 1;
     sprites = sprites.filter(function (sp) { return drawImage(sp, now); });
-    ctx.fillStyle = color;
-    if (BACK) flyBack(ox, oy, now);
+    var P = S.bits.g;
+    P.fillStyle = color;
+    if (BACK) flyBack(ox, oy, now, P);
     var keep = Math.pow(DRAG, dt);
     if (!BACK) flying = flying.filter(function (p) {
       if (p.end <= now) return false;
@@ -406,18 +447,20 @@ document.addEventListener('DOMContentLoaded', function () {
       if (Math.random() < FLICKER) return true;
       /* snapped to the grid, so they travel in little jumps like pixels rather than gliding, and some skip sideways */
       var skip = Math.random() < .16 ? (Math.random() < .5 ? -1 : 1) * CELL * (1 + Math.floor(Math.random() * 4)) : 0;
-      ctx.fillStyle = p.c || color;
-      ctx.fillRect(Math.round(p.x / CELL) * CELL + skip, Math.round(p.y / CELL) * CELL, p.w, p.s);
+      P.fillStyle = p.c || color;
+      var fx = Math.round(p.x / CELL) * CELL + skip, fy = Math.round(p.y / CELL) * CELL;
+      P.fillRect(fx, fy, p.w, p.s); grow(S.bits, fx, fy, p.w, p.s);
       return true;
     });
+    finish(S.bits, 'source-over', BIT_BLUR, S.gb);
     if (energy > .05 || holes.length || flying.length || sprites.length || glow > 0) { raf = requestAnimationFrame(frame); return; }
     stop();
   }
   /* out fast, slowing to a hang, then home on a curve, landing exactly on the cell each came from. Its hole closes as it lands. They move on the text's own grid, so they click into place,
      and they lose their colour, stretch and flicker as they get close */
-  function flyBack(ox, oy, now) {
-    var n = 0;
-    ctx.globalAlpha = baseA;
+  function flyBack(ox, oy, now, P) {
+    var n = 0, bits = sheets.bits;
+    P.globalAlpha = baseA;
     for (var k = 0; k < flying.length; k++) {
       var p = flying[k];
       if (p.end <= now) continue;
@@ -429,11 +472,12 @@ document.addEventListener('DOMContentLoaded', function () {
       var gx = Math.round((dx * ca - dy * sa) / CELL) * CELL, gy = Math.round((dx * sa + dy * ca) / CELL) * CELL;
       if (h < .5 && Math.random() < .12) gx += (Math.random() < .5 ? -1 : 1) * CELL * (1 + Math.floor(Math.random() * 3));
       var s = near ? CELL : p.s, c = h < .6 && p.c || color;
-      if (ctx.fillStyle !== c) ctx.fillStyle = c;
-      ctx.fillRect(ox + (p.i % map.cols) * CELL + gx, oy + Math.floor(p.i / map.cols) * CELL + gy, h < .4 && p.w ? p.w : s, s);
+      if (P.fillStyle !== c) P.fillStyle = c;
+      var fx = ox + (p.i % map.cols) * CELL + gx, fy = oy + Math.floor(p.i / map.cols) * CELL + gy, fw = h < .4 && p.w ? p.w : s;
+      P.fillRect(fx, fy, fw, s); grow(bits, fx, fy, fw, s);
     }
     flying.length = n;
-    ctx.globalAlpha = 1;
+    P.globalAlpha = 1;
   }
   function run() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } }
   /* only over the text itself, or just beside it, and never when the pointer is on something else on top of it */
