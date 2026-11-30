@@ -16,7 +16,7 @@
     css.textContent = '.nt-cap-demo{position:relative;flex:none;align-self:stretch;width:100%;height:170px;margin:20px 0}' +
       '.nt-cap-demo canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}' +
       
-      '@media (min-width:992px){.section_text_wrapper.capabilities .div-4{align-items:stretch}}' +
+      '@media (min-width:992px){.section_text_wrapper.capabilities .div-4{align-items:stretch}.section_text_wrapper.capabilities .capabilities_wrapper.nt-cap{justify-content:flex-start}}' +
       '.nt-cap>.capability_description{transition-delay:calc(var(--nt-cap-delay,0ms) + 750ms)}';
     document.head.appendChild(css);
 
