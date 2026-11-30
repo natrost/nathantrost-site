@@ -74,7 +74,7 @@ document.addEventListener('DOMContentLoaded', function () {
   function hash(n) { var s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); }
   function wob(p, size, seed) { p /= size; var i = Math.floor(p), f = p - i; f = f * f * (3 - 2 * f); return (hash(i + seed) * (1 - f) + hash(i + 1 + seed) * f) * 2 - 1; }
   /* soft edges: the holes and the flying pixels are first drawn on sheets of their own, then put on the page blurred a little and dusted with a fresh grain every frame, so they read as soft, noisy specks rather than hard-edged squares. Blur sizes are in px */
-  var HOLE_BLUR = 1.4, BIT_BLUR = .8, sheets = null;
+  var HOLE_BLUR = .9, BIT_BLUR = .5, sheets = null;
   function grainTile(max) {
     var t = document.createElement('canvas'), n = 128, b = Math.max(1, Math.round(dpr)); t.width = t.height = n;
     var g = t.getContext('2d'), im = g.createImageData(n, n), a = im.data;
@@ -86,8 +86,8 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!sheets || sheets.hole.c.width !== layer.width || sheets.hole.c.height !== layer.height || sheets.dpr !== dpr) {
       sheets = { hole: sheet(), bits: sheet(), tmp: sheet(), dpr: dpr };
       sheets.blur = 'filter' in sheets.tmp.g;
-      sheets.gh = sheets.tmp.g.createPattern(grainTile(170), 'repeat');
-      sheets.gb = sheets.tmp.g.createPattern(grainTile(210), 'repeat');
+      sheets.gh = sheets.tmp.g.createPattern(grainTile(85), 'repeat');
+      sheets.gb = sheets.tmp.g.createPattern(grainTile(80), 'repeat');
     }
     sheets.hole.g.setTransform(dpr, 0, 0, dpr, 0, 0); sheets.bits.g.setTransform(dpr, 0, 0, dpr, 0, 0);
     return sheets;
