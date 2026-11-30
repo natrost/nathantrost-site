@@ -53,7 +53,7 @@ if (location.pathname.indexOf('/work/') === 0) document.documentElement.classLis
   var white = path.indexOf('/work/') === 0, dark = path === '/' || path === '/about-me' || path === '/archive';
   if (!white && !dark) return;
   document.documentElement.classList.add('nt-logo-copy');
-  var logo = null, copy = null;
+  var logo = null, copy = null, top = 0;
   function make() {
     if (copy) return;
     logo = document.querySelector('.main_nav .nav_logo');
@@ -75,7 +75,8 @@ if (location.pathname.indexOf('/work/') === 0) document.documentElement.classLis
     if (!copy) return;
     var r = logo.getBoundingClientRect();
     copy.style.left = (r.left + scrollX) + 'px';
-    copy.style.top = (r.top + scrollY) + 'px';
+    top = r.top + Math.max(0, scrollY);
+    copy.style.top = top + 'px';
     copy.style.width = r.width + 'px';
     copy.style.height = r.height + 'px';
   }
@@ -90,6 +91,15 @@ if (location.pathname.indexOf('/work/') === 0) document.documentElement.classLis
     addEventListener('load', place);
     addEventListener('resize', place);
     if ('ResizeObserver' in window) new ResizeObserver(place).observe(logo);
+    /* the circle runs off the top of the page, so when Safari bounces past the top it would show sliced flat along the page's edge. While the page is pulled down past its top the logo is held to the window instead, where nothing cuts it, and comes down with the page so the whole circle shows. Other browsers don't report the bounce, so there it stays as it is */
+    var held = false;
+    addEventListener('scroll', function () {
+      var y = scrollY;
+      if (y < 0) {
+        if (!held) { held = true; copy.style.position = 'fixed'; copy.style.left = (logo.getBoundingClientRect().left) + 'px'; }
+        copy.style.top = (top - y) + 'px';
+      } else if (held) { held = false; copy.style.position = ''; place(); }
+    }, { passive: true });
   });
 })();
 
