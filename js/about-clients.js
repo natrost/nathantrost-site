@@ -3,11 +3,11 @@
    It plays when the grid scrolls into view, and again after it has gone back below the screen. With reduced motion the tiles and logos are simply there */
 (function () {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
-  var SPREAD = 800;    /* ms over which all the tiles arrive */
-  var FIRST = 80;      /* ms before the first one */
-  var TRACE = 340;     /* ms a tile's border takes to draw all the way round */
-  var LOGO_AT = 130;   /* ms into the border's draw that its logo comes in */
-  var TAPE = 220;      /* ms of bad signal as each logo comes in */
+  var SPREAD = 420;    /* ms over which all the tiles arrive */
+  var FIRST = 40;      /* ms before the first one */
+  var TRACE = 240;     /* ms a tile's border takes to draw all the way round */
+  var LOGO_AT = 80;    /* ms into the border's draw that its logo comes in */
+  var TAPE = 180;      /* ms of bad signal as each logo comes in */
   var LINE = 'rgb(228, 225, 211)';
   function init() {
     var list = document.querySelector('.client_list_wrapper');
