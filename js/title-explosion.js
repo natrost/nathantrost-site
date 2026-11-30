@@ -73,7 +73,7 @@ document.addEventListener('DOMContentLoaded', function () {
   function rnd(lo, hi) { return lo + Math.random() * (hi - lo); }
   function hash(n) { var s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); }
   function wob(p, size, seed) { p /= size; var i = Math.floor(p), f = p - i; f = f * f * (3 - 2 * f); return (hash(i + seed) * (1 - f) + hash(i + 1 + seed) * f) * 2 - 1; }
-  /* soft edges: the holes and the flying pixels are first drawn on sheets of their own, then put on the page blurred a little and dusted with a fresh grain every frame, so they read as soft, noisy specks rather than hard-edged squares. Blur sizes are in px */
+  /* soft edges: the holes and the flying pixels are first drawn on sheets of their own, then put on the page blurred a little and dusted with a fresh grain every frame, so they read as soft specks rather than hard-edged squares; the holes get no grain, so they show the page clean through. Blur sizes are in px */
   var HOLE_BLUR = .9, BIT_BLUR = .5, sheets = null;
   function grainTile(max) {
     var t = document.createElement('canvas'), n = 128, b = Math.max(1, Math.round(dpr)); t.width = t.height = n;
@@ -86,7 +86,6 @@ document.addEventListener('DOMContentLoaded', function () {
     if (!sheets || sheets.hole.c.width !== layer.width || sheets.hole.c.height !== layer.height || sheets.dpr !== dpr) {
       sheets = { hole: sheet(), bits: sheet(), tmp: sheet(), dpr: dpr };
       sheets.blur = 'filter' in sheets.tmp.g;
-      sheets.gh = sheets.tmp.g.createPattern(grainTile(85), 'repeat');
       sheets.gb = sheets.tmp.g.createPattern(grainTile(80), 'repeat');
     }
     sheets.hole.g.setTransform(dpr, 0, 0, dpr, 0, 0); sheets.bits.g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -94,7 +93,7 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   function grow(s, gx, gy, w, h) { if (gx < s.x0) s.x0 = gx; if (gy < s.y0) s.y0 = gy; if (gx + w > s.x1) s.x1 = gx + w; if (gy + h > s.y1) s.y1 = gy + h; }
   /* only the part of the sheet that was drawn on is blurred, grained and put down */
-  function finish(s, op, blur, pat) {
+  function finish(s, op, blur, pat, passes) {
     if (s.x1 <= s.x0) return;
     var m = blur * 3 + 2, X = Math.max(0, Math.floor((s.x0 - m) * dpr)), Y = Math.max(0, Math.floor((s.y0 - m) * dpr)), W = Math.min(layer.width, Math.ceil((s.x1 + m) * dpr)) - X, H = Math.min(layer.height, Math.ceil((s.y1 + m) * dpr)) - Y;
     s.x0 = s.y0 = 1e9; s.x1 = s.y1 = -1e9;
@@ -102,9 +101,10 @@ document.addEventListener('DOMContentLoaded', function () {
     var t = sheets.tmp.g, gx = Math.random() * 128 | 0, gy = Math.random() * 128 | 0;
     t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over'; t.clearRect(X, Y, W, H);
     if (sheets.blur) t.filter = 'blur(' + (blur * dpr).toFixed(2) + 'px)';
-    t.drawImage(s.c, X, Y, W, H, X, Y, W, H);
+    /* drawn more than once, the blurred holes clear right through to the page in the middle and stay soft only at the very edge */
+    for (var k = 0; k < (passes || 1); k++) t.drawImage(s.c, X, Y, W, H, X, Y, W, H);
     if (sheets.blur) t.filter = 'none';
-    t.globalCompositeOperation = 'destination-out'; t.fillStyle = pat; t.translate(-gx, -gy); t.fillRect(X + gx, Y + gy, W, H);
+    if (pat) { t.globalCompositeOperation = 'destination-out'; t.fillStyle = pat; t.translate(-gx, -gy); t.fillRect(X + gx, Y + gy, W, H); }
     t.setTransform(1, 0, 0, 1, 0, 0); t.globalCompositeOperation = 'source-over';
     s.g.setTransform(1, 0, 0, 1, 0, 0); s.g.clearRect(X, Y, W, H); s.g.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = op; ctx.drawImage(sheets.tmp.c, X, Y, W, H, X, Y, W, H); ctx.restore();
@@ -415,7 +415,7 @@ document.addEventListener('DOMContentLoaded', function () {
       ctx.clearRect(ox + sx, oy + sy, sw, sh);
       ctx.drawImage(map.c, sx * dpr, sy * dpr, sw * dpr, sh * dpr, ox + sx + b.dx, oy + sy, sw, sh);
     });
-    /* blown-out parts of the letters blink back for a frame now and then. The holes are cut with soft, grainy edges */
+    /* blown-out parts of the letters blink back for a frame now and then. The holes go right through to the page, with only their edges softened */
     var S = prep(), hs = S.hole;
     hs.g.fillStyle = '#000';
     for (var h = 0; h < holes.length; h++) {
@@ -423,7 +423,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var hx = ox + (holes[h] % map.cols) * CELL, hy = oy + Math.floor(holes[h] / map.cols) * CELL;
       hs.g.fillRect(hx, hy, CELL, CELL); grow(hs, hx, hy, CELL, CELL);
     }
-    finish(hs, 'destination-out', HOLE_BLUR, S.gh);
+    finish(hs, 'destination-out', HOLE_BLUR, null, 3);
     if (map.cut) ctx.restore();
     ctx.globalAlpha = 1;
     ctx.fillStyle = color;
