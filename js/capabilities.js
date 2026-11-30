@@ -16,6 +16,7 @@
     css.textContent = '.nt-cap-demo{position:relative;flex:none;align-self:stretch;width:100%;height:170px;margin:20px 0}' +
       '.nt-cap-demo canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block}' +
       
+      '@media (min-width:992px){.section_text_wrapper.capabilities .div-4{align-items:stretch}}' +
       '.nt-cap>.capability_description{transition-delay:calc(var(--nt-cap-delay,0ms) + 750ms)}';
     document.head.appendChild(css);
 
@@ -37,9 +38,10 @@
     /* photos for the finished page: the wide ones already on this page, so nothing extra downloads */
     var photos = [];
     [].forEach.call(document.querySelectorAll('.personal_image'), function (im) {
-      if (photos.length >= 3 || !im.naturalWidth && !im.getAttribute('src')) return;
-      var w = im.naturalWidth || 2, h = im.naturalHeight || 1;
-      if (w / h < 1.6) return;
+      if (photos.length >= 3) return;
+      /* wide ones only; one that hasn't loaded yet (they load lazily) is judged by its file name */
+      var src = im.currentSrc || im.getAttribute('src') || '';
+      if (im.naturalWidth ? im.naturalWidth / im.naturalHeight < 1.6 : !/2x1|wide/i.test(src)) return;
       var p = new Image(); p.decoding = 'async'; p.src = im.currentSrc || im.src; photos.push(p);
     });
     function photo(i) { var p = photos[i % (photos.length || 1)]; return p && p.complete && p.naturalWidth ? p : null; }
